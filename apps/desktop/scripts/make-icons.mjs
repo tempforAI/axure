@@ -155,4 +155,8 @@ for (const size of sizes) {
 fs.writeFileSync(path.join(out, 'icon.png'), pngs.get(1024));
 fs.writeFileSync(path.join(out, 'icon.ico'), encodeIco([16, 24, 32, 48, 64, 128, 256].map((size) => ({ size, png: pngs.get(size) }))));
 fs.writeFileSync(path.join(out, 'icon.icns'), encodeIcns([32, 64, 128, 256, 512, 1024].map((size) => ({ size, png: pngs.get(size) }))));
+// Icon for .prototyle documents. It must not be named "icon": electron-builder copies the app icon to
+// Contents/Resources/icon.icns on macOS and fails with EEXIST if the file-type icon has the same name.
+fs.copyFileSync(path.join(out, 'icon.ico'), path.join(out, 'document.ico'));
+fs.copyFileSync(path.join(out, 'icon.icns'), path.join(out, 'document.icns'));
 console.log(`icons written to ${path.relative(process.cwd(), out) || out}`);

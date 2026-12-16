@@ -25,7 +25,8 @@ fileAssociations:
     description: Prototyle prototype project
     mimeType: application/x-prototyle+json
     role: Editor
-    icon: icon
+    # Not "icon": on macOS that collides with the app icon (EEXIST). See scripts/make-icons.mjs.
+    icon: document
 
 protocols:
   - name: Prototyle
