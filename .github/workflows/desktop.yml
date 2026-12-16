@@ -1,0 +1,97 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main, 'feat/**']
+    tags: ['v*']
+    # Path filters do not apply to tag pushes: every v* tag builds.
+    paths:
+      - apps/desktop/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/desktop.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            builder_args: --win
+            artifacts: |
+              apps/desktop/release/*.exe
+          - os: macos-latest
+            name: macos
+            builder_args: --mac --x64 --arm64
+            artifacts: |
+              apps/desktop/release/*.dmg
+              apps/desktop/release/*.zip
+          - os: ubuntu-latest
+            name: linux
+            builder_args: --linux
+            artifacts: |
+              apps/desktop/release/*.AppImage
+              apps/desktop/release/*.deb
+              apps/desktop/release/*.tar.gz
+    env:
+      # Unsigned builds: never look for signing identities in the keychain / certificate store.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build runtime player bundle
+        run: pnpm --filter @prototyle/runtime build
+      - name: Unit tests (desktop)
+        run: pnpm --filter @prototyle/desktop test
+      - name: Build installers
+        run: pnpm --filter @prototyle/desktop run dist ${{ matrix.builder_args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prototyle-${{ matrix.name }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Draft release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Prototyle-*
+          path: release-assets
+          merge-multiple: true
+      - name: List assets
+        run: ls -la release-assets
+      # Always a DRAFT: a maintainer reviews and publishes it by hand.
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: false
+          make_latest: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
