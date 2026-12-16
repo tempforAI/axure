@@ -128,3 +128,19 @@ describe('email/password auth', () => {
     expect(r.body.oauth).toEqual([]);
   });
 });
+
+describe('desktop hand-off', () => {
+  it('mints a one-time code for the signed-in user that the desktop app can exchange once', async () => {
+    const anon = await call(t.app, 'POST', '/auth/handoff', { body: {} });
+    expect(anon.status).toBe(401);
+    const u = await registerUser(t.app, { email: 'handoff@example.com' });
+    const r = await call(t.app, 'POST', '/auth/handoff', { token: u.token, body: {} });
+    expect(r.status).toBe(200);
+    expect(r.body.redirect).toBe(`prototyle://auth/callback?code=${encodeURIComponent(r.body.code)}`);
+    const ex = await call(t.app, 'POST', '/auth/exchange', { body: { code: r.body.code } });
+    expect(ex.status).toBe(200);
+    expect(ex.body.user.email).toBe('handoff@example.com');
+    const again = await call(t.app, 'POST', '/auth/exchange', { body: { code: r.body.code } });
+    expect(again.status).toBe(401);
+  });
+});

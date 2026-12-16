@@ -58,6 +58,13 @@ export async function authRoutes(app: FastifyInstance, { svc }: RouteDeps) {
     return svc.auth.exchangeCode(body.code, meta(req));
   });
 
+  // A signed-in web session mints a one-time code that the desktop app exchanges (prototyle://auth/callback).
+  app.post('/auth/handoff', { config: AUTH_LIMIT }, async (req) => {
+    const uid = userId(req);
+    const code = await svc.auth.issueCode(uid, 'desktop');
+    return { code, redirect: `prototyle://auth/callback?code=${encodeURIComponent(code)}` };
+  });
+
   app.post('/auth/verify-email', { config: AUTH_LIMIT }, async (req) => {
     const body = parse(z.object({ token: z.string().min(10).max(200) }), req.body);
     await svc.auth.verifyEmail(body.token);

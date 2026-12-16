@@ -195,6 +195,10 @@ export class ApiClient {
     this.tokens.set(r);
     return r;
   }
+  /** From a signed-in session, create a one-time code that hands this account to the desktop app. */
+  async createDesktopHandoff(): Promise<{ code: string; redirect: string }> {
+    return this.request<{ code: string; redirect: string }>('POST', '/auth/handoff', {});
+  }
   async logout(): Promise<void> {
     const t = this.tokens.get();
     try {
