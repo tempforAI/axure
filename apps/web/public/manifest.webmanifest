@@ -1,0 +1,11 @@
+{
+  "name": "Prototyle",
+  "short_name": "Prototyle",
+  "description": "Interactive prototyping, online and offline.",
+  "start_url": "./#/app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3370ff",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

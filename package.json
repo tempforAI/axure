@@ -1,0 +1,19 @@
+{
+  "name": "prototyle",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Prototyle - interactive prototyping tool (desktop, web, cloud)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev:web": "pnpm --filter @prototyle/web dev",
+    "dev:server": "pnpm --filter @prototyle/server dev",
+    "dev:desktop": "pnpm --filter @prototyle/desktop dev",
+    "build": "pnpm -r --filter ./packages/* --filter ./apps/* run --if-present build",
+    "build:web": "pnpm --filter @prototyle/web build",
+    "build:server": "pnpm --filter @prototyle/server build",
+    "build:desktop": "pnpm --filter @prototyle/desktop dist",
+    "typecheck": "pnpm -r run --if-present typecheck",
+    "test": "pnpm -r run --if-present test"
+  }
+}

@@ -1,0 +1,47 @@
+# Prototyle server + PostgreSQL for self-hosting or local testing.
+# 私有部署 / 本地测试用：Prototyle 服务端 + PostgreSQL。
+#
+#   cd apps/server
+#   cp .env.example .env        # set JWT_SECRET, ENCRYPTION_KEY, PUBLIC_*_URL ...
+#   docker compose up -d --build
+#
+# The API listens on http://localhost:4000 (health check: /health).
+# Put it behind an https reverse proxy in production and set TRUST_PROXY=true.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prototyle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prototyle}
+      POSTGRES_DB: prototyle
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prototyle -d prototyle"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build:
+      context: ../..
+      dockerfile: apps/server/Dockerfile
+    image: prototyle-server:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATABASE_URL: postgres://prototyle:${POSTGRES_PASSWORD:-prototyle}@db:5432/prototyle
+    ports:
+      - "${SERVER_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

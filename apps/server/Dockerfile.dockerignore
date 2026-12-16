@@ -1,0 +1,13 @@
+# Used by `docker build -f apps/server/Dockerfile .` (BuildKit picks up <Dockerfile>.dockerignore).
+.git
+**/node_modules
+**/dist
+**/out
+**/release
+**/coverage
+**/.turbo
+**/*.log
+**/.DS_Store
+**/.env
+**/.env.*
+!**/.env.example
